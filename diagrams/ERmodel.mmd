@@ -1,0 +1,74 @@
+erDiagram
+    Customer ||--o{ Rental : "has"
+    Car ||--o{ Rental : "is rented in"
+    CarModel ||--o{ Car : "defines"
+    Rental ||--o{ Payment : "has"
+    Rental ||--o| Review : "assigned to"
+    Branch ||--o{ Car : "current location"
+    Branch ||--o{ Rental : "pickup branch"
+    Branch ||--o{ Rental : "return branch"
+
+    Customer {
+        int id PK
+        string firstName
+        string lastName
+        string email
+        string phone
+        string city
+        string street
+        string houseNumber
+    }
+
+    Rental {
+        int id PK
+        int customerId FK
+        int carId FK
+        int pickupBranchId FK
+        int returnBranchId FK
+        datetime startDate
+        datetime endDate
+        number price
+        string status
+    }
+
+    Car {
+        int id PK
+        int modelId FK
+        int branchId FK
+        string status
+    }
+
+    CarModel {
+        int id PK
+        string brand
+        string model
+        string category
+        string description
+        number dailyRate
+    }
+
+    Payment {
+        int id PK
+        int rentalId FK
+        number amount
+        datetime paymentDate
+        string status
+    }
+
+    Review {
+        int id PK
+        int rentalId FK
+        int rating
+        string comment
+        datetime createdAt 
+    }
+
+    Branch {
+        int id PK
+        string name
+        string phone
+        string city
+        string street
+        string houseNumber
+    }
+
