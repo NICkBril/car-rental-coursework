@@ -94,61 +94,135 @@ CREATE TABLE "review" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "customer_email_key" ON "customer"("email");
+CREATE UNIQUE INDEX "customer_email_key"
+ON "customer"("email");
 
 -- CreateIndex
-CREATE INDEX "car_car_model_id_idx" ON "car"("car_model_id");
+CREATE INDEX "car_car_model_id_idx"
+ON "car"("car_model_id");
 
 -- CreateIndex
-CREATE INDEX "car_branch_id_idx" ON "car"("branch_id");
+CREATE INDEX "car_branch_id_idx"
+ON "car"("branch_id");
 
 -- CreateIndex
-CREATE INDEX "car_status_idx" ON "car"("status");
+CREATE INDEX "car_status_idx"
+ON "car"("status");
 
 -- CreateIndex
-CREATE INDEX "rental_customer_id_idx" ON "rental"("customer_id");
+CREATE INDEX "rental_customer_id_idx"
+ON "rental"("customer_id");
 
 -- CreateIndex
-CREATE INDEX "rental_car_id_start_date_end_date_idx" ON "rental"("car_id", "start_date", "end_date");
+CREATE INDEX "rental_car_id_start_date_end_date_idx"
+ON "rental"("car_id", "start_date", "end_date");
 
 -- CreateIndex
-CREATE INDEX "rental_pickup_branch_id_idx" ON "rental"("pickup_branch_id");
+CREATE INDEX "rental_pickup_branch_id_idx"
+ON "rental"("pickup_branch_id");
 
 -- CreateIndex
-CREATE INDEX "rental_return_branch_id_idx" ON "rental"("return_branch_id");
+CREATE INDEX "rental_return_branch_id_idx"
+ON "rental"("return_branch_id");
 
 -- CreateIndex
-CREATE INDEX "rental_status_idx" ON "rental"("status");
+CREATE INDEX "rental_status_idx"
+ON "rental"("status");
 
 -- CreateIndex
-CREATE INDEX "payment_rental_id_idx" ON "payment"("rental_id");
+CREATE INDEX "payment_rental_id_idx"
+ON "payment"("rental_id");
 
 -- CreateIndex
-CREATE INDEX "payment_status_idx" ON "payment"("status");
+CREATE INDEX "payment_status_idx"
+ON "payment"("status");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "review_rental_id_key" ON "review"("rental_id");
+CREATE UNIQUE INDEX "review_rental_id_key"
+ON "review"("rental_id");
 
 -- AddForeignKey
-ALTER TABLE "car" ADD CONSTRAINT "car_car_model_id_fkey" FOREIGN KEY ("car_model_id") REFERENCES "car_model"("car_model_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "car"
+ADD CONSTRAINT "car_car_model_id_fkey"
+FOREIGN KEY ("car_model_id")
+REFERENCES "car_model"("car_model_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "car" ADD CONSTRAINT "car_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "branch"("branch_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "car"
+ADD CONSTRAINT "car_branch_id_fkey"
+FOREIGN KEY ("branch_id")
+REFERENCES "branch"("branch_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "rental" ADD CONSTRAINT "rental_customer_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "customer"("customer_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "rental"
+ADD CONSTRAINT "rental_customer_id_fkey"
+FOREIGN KEY ("customer_id")
+REFERENCES "customer"("customer_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "rental" ADD CONSTRAINT "rental_car_id_fkey" FOREIGN KEY ("car_id") REFERENCES "car"("car_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "rental"
+ADD CONSTRAINT "rental_car_id_fkey"
+FOREIGN KEY ("car_id")
+REFERENCES "car"("car_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "rental" ADD CONSTRAINT "rental_pickup_branch_id_fkey" FOREIGN KEY ("pickup_branch_id") REFERENCES "branch"("branch_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "rental"
+ADD CONSTRAINT "rental_pickup_branch_id_fkey"
+FOREIGN KEY ("pickup_branch_id")
+REFERENCES "branch"("branch_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "rental" ADD CONSTRAINT "rental_return_branch_id_fkey" FOREIGN KEY ("return_branch_id") REFERENCES "branch"("branch_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "rental"
+ADD CONSTRAINT "rental_return_branch_id_fkey"
+FOREIGN KEY ("return_branch_id")
+REFERENCES "branch"("branch_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "payment" ADD CONSTRAINT "payment_rental_id_fkey" FOREIGN KEY ("rental_id") REFERENCES "rental"("rental_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "payment"
+ADD CONSTRAINT "payment_rental_id_fkey"
+FOREIGN KEY ("rental_id")
+REFERENCES "rental"("rental_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "review" ADD CONSTRAINT "review_rental_id_fkey" FOREIGN KEY ("rental_id") REFERENCES "rental"("rental_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "review"
+ADD CONSTRAINT "review_rental_id_fkey"
+FOREIGN KEY ("rental_id")
+REFERENCES "rental"("rental_id")
+ON DELETE RESTRICT
+ON UPDATE CASCADE;
+
+
+-- AddCheckConstraints
+ALTER TABLE "car_model"
+ADD CONSTRAINT "car_model_daily_rate_check"
+CHECK ("daily_rate" >= 0);
+
+ALTER TABLE "rental"
+ADD CONSTRAINT "rental_dates_check"
+CHECK ("end_date" > "start_date");
+
+ALTER TABLE "rental"
+ADD CONSTRAINT "rental_price_check"
+CHECK ("price" >= 0);
+
+ALTER TABLE "payment"
+ADD CONSTRAINT "payment_amount_check"
+CHECK ("amount" > 0);
+
+ALTER TABLE "review"
+ADD CONSTRAINT "review_rating_check"
+CHECK ("rating" BETWEEN 1 AND 5);
