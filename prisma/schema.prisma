@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -7,7 +6,6 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-
 
 enum CarStatus {
   available
@@ -35,18 +33,17 @@ enum PaymentStatus {
   @@map("payment_status")
 }
 
-
 model Customer {
-  id          Int      @id @default(autoincrement()) @map("customer_id")
-  firstName   String   @db.VarChar(100) @map("first_name")
-  lastName    String   @db.VarChar(100) @map("last_name")
-  email       String   @unique @db.VarChar(100)
-  phone       String   @db.VarChar(20)
-  city        String   @db.VarChar(100)
-  street      String   @db.VarChar(100)
-  houseNumber String   @db.VarChar(20) @map("house_number")
+  id          Int    @id @default(autoincrement()) @map("customer_id")
+  firstName   String @map("first_name") @db.VarChar(100)
+  lastName    String @map("last_name") @db.VarChar(100)
+  email       String @unique @db.VarChar(100)
+  phone       String @db.VarChar(20)
+  city        String @db.VarChar(100)
+  street      String @db.VarChar(100)
+  houseNumber String @map("house_number") @db.VarChar(20)
 
-  rentals     Rental[]
+  rentals Rental[]
 
   @@map("customer")
 }
@@ -57,9 +54,9 @@ model CarModel {
   model       String  @db.VarChar(100)
   category    String  @db.VarChar(50)
   description String? @db.Text
-  dailyRate   Decimal @db.Decimal(10, 2) @map("daily_rate")
+  dailyRate   Decimal @map("daily_rate") @db.Decimal(10, 2)
 
-  cars        Car[]
+  cars Car[]
 
   @@map("car_model")
 }
@@ -70,21 +67,21 @@ model Branch {
   phone       String @db.VarChar(20)
   city        String @db.VarChar(100)
   street      String @db.VarChar(100)
-  houseNumber String @db.VarChar(20) @map("house_number")
+  houseNumber String @map("house_number") @db.VarChar(20)
 
-  cars             Car[]
-  pickupRentals    Rental[] @relation("PickupBranch")
-  returnRentals    Rental[] @relation("ReturnBranch")
+  cars          Car[]
+  pickupRentals Rental[] @relation("PickupBranch")
+  returnRentals Rental[] @relation("ReturnBranch")
 
   @@map("branch")
 }
 
 model Car {
-  id        Int       @id @default(autoincrement()) @map("car_id")
-  modelId   Int       @map("car_model_id")
-  branchId  Int       @map("branch_id")
-  status    CarStatus @default(available)
-  color     String   @db.VarChar(50)
+  id       Int       @id @default(autoincrement()) @map("car_id")
+  modelId  Int       @map("car_model_id")
+  branchId Int       @map("branch_id")
+  status   CarStatus @default(available)
+  color    String    @db.VarChar(50)
 
   carModel CarModel @relation(fields: [modelId], references: [id])
   branch   Branch   @relation(fields: [branchId], references: [id])
@@ -97,23 +94,23 @@ model Car {
 }
 
 model Rental {
-  id              Int          @id @default(autoincrement()) @map("rental_id")
-  customerId      Int          @map("customer_id")
-  carId           Int          @map("car_id")
-  pickupBranchId  Int          @map("pickup_branch_id")
-  returnBranchId  Int          @map("return_branch_id")
-  startDate       DateTime     @db.Timestamp(6) @map("start_date")
-  endDate         DateTime     @db.Timestamp(6) @map("end_date")
-  price           Decimal      @db.Decimal(10, 2)
-  status          RentalStatus @default(planned)
+  id             Int          @id @default(autoincrement()) @map("rental_id")
+  customerId     Int          @map("customer_id")
+  carId          Int          @map("car_id")
+  pickupBranchId Int          @map("pickup_branch_id")
+  returnBranchId Int          @map("return_branch_id")
+  startDate      DateTime     @map("start_date") @db.Timestamp(6)
+  endDate        DateTime     @map("end_date") @db.Timestamp(6)
+  price          Decimal      @db.Decimal(10, 2)
+  status         RentalStatus @default(planned)
 
-  customer        Customer @relation(fields: [customerId], references: [id])
-  car             Car      @relation(fields: [carId], references: [id])
-  pickupBranch    Branch   @relation("PickupBranch", fields: [pickupBranchId], references: [id])
-  returnBranch    Branch   @relation("ReturnBranch", fields: [returnBranchId], references: [id])
+  customer     Customer @relation(fields: [customerId], references: [id])
+  car          Car      @relation(fields: [carId], references: [id])
+  pickupBranch Branch   @relation("PickupBranch", fields: [pickupBranchId], references: [id])
+  returnBranch Branch   @relation("ReturnBranch", fields: [returnBranchId], references: [id])
 
-  payments        Payment[]
-  review          Review?
+  payments Payment[]
+  review   Review?
 
   @@index([customerId])
   @@index([carId, startDate, endDate])
@@ -127,10 +124,10 @@ model Payment {
   id          Int           @id @default(autoincrement()) @map("payment_id")
   rentalId    Int           @map("rental_id")
   amount      Decimal       @db.Decimal(10, 2)
-  paymentDate DateTime      @db.Timestamp(6) @map("payment_date")
+  paymentDate DateTime      @map("payment_date") @db.Timestamp(6)
   status      PaymentStatus @default(pending_confirmation)
 
-  rental      Rental @relation(fields: [rentalId], references: [id])
+  rental Rental @relation(fields: [rentalId], references: [id])
 
   @@index([rentalId])
   @@index([status])
@@ -142,9 +139,9 @@ model Review {
   rentalId  Int      @unique @map("rental_id")
   rating    Int
   comment   String?  @db.Text
-  createdAt DateTime @default(now()) @db.Timestamp(6) @map("created_at")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
 
-  rental    Rental @relation(fields: [rentalId], references: [id])
+  rental Rental @relation(fields: [rentalId], references: [id])
 
   @@map("review")
 }
