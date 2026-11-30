@@ -103,6 +103,7 @@ model Rental {
   endDate        DateTime     @map("end_date") @db.Timestamp(6)
   price          Decimal      @db.Decimal(10, 2)
   status         RentalStatus @default(planned)
+  archivedAt     DateTime?    @map("archived_at") @db.Timestamp(6)
 
   customer     Customer @relation(fields: [customerId], references: [id])
   car          Car      @relation(fields: [carId], references: [id])
