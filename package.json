@@ -7,7 +7,8 @@
     "dev": "tsx src/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "seed": "tsx prisma/seed.ts",
-    "demo:select": "tsx src/demo/selectDemo.ts"
+    "demo:select": "tsx src/demo/selectDemo.ts",
+    "demo:create-rental": "tsx src/demo/createRentalDemo.ts"
   },
   "repository": {
     "type": "git",
