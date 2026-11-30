@@ -157,3 +157,9 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 /generated/prisma
+
+# Local tools
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
