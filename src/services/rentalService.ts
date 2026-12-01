@@ -150,3 +150,53 @@ export async function completeRental(rentalId: number) {
     });
   });
 }
+
+// DELETE-сценарій (soft delete): архівування завершеної оренди
+export async function archiveRental(rentalId: number) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT rental_id FROM rental WHERE rental_id = ${rentalId} FOR UPDATE`;
+
+    const rental = await tx.rental.findUnique({ where: { id: rentalId } });
+    if (!rental) {
+      throw new AppError("RENTAL_NOT_FOUND", "Rental not found");
+    }
+    if (rental.status !== "completed") {
+      throw new AppError(
+        "RENTAL_NOT_COMPLETED",
+        `Only completed rentals can be archived (current status: ${rental.status})`
+      );
+    }
+    if (rental.archivedAt !== null) {
+      throw new AppError("RENTAL_ALREADY_ARCHIVED", "Rental is already archived");
+    }
+
+    return tx.rental.update({
+      where: { id: rentalId },
+      data: { archivedAt: new Date() },
+    });
+  });
+}
+
+
+// Повернення оренди з архіву
+export async function unarchiveRental(rentalId: number) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT rental_id FROM rental WHERE rental_id = ${rentalId} FOR UPDATE`;
+
+    const rental = await tx.rental.findUnique({ where: { id: rentalId } });
+    if (!rental) {
+      throw new AppError("RENTAL_NOT_FOUND", "Rental not found");
+    }
+    if (rental.archivedAt === null) {
+      throw new AppError("RENTAL_NOT_ARCHIVED", "Rental is not archived");
+    }
+    if (rental.status !== "completed") {
+      throw new AppError("RENTAL_NOT_COMPLETED", "Only completed rentals can be unarchived");
+    }
+
+    return tx.rental.update({
+      where: { id: rentalId },
+      data: { archivedAt: null },
+    });
+  });
+}

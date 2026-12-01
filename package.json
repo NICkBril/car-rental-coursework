@@ -9,7 +9,8 @@
     "seed": "tsx prisma/seed.ts",
     "demo:select": "tsx src/demo/selectDemo.ts",
     "demo:create-rental": "tsx src/demo/createRentalDemo.ts",
-    "demo:complete-rental": "tsx src/demo/completeRentalDemo.ts"
+    "demo:complete-rental": "tsx src/demo/completeRentalDemo.ts",
+    "demo:archive-rental": "tsx src/demo/archiveRentalDemo.ts"
   },
   "repository": {
     "type": "git",
