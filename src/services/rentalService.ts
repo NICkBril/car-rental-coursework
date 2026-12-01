@@ -91,3 +91,62 @@ export async function createRental(input: CreateRentalInput) {
     });
   });
 }
+
+
+// UPDATE-сценарій: завершення активної оренди
+export async function completeRental(rentalId: number) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT rental_id FROM rental WHERE rental_id = ${rentalId} FOR UPDATE
+    `;
+
+    const rental = await tx.rental.findUnique({
+      where: { id: rentalId },
+    });
+
+    if (!rental) {
+      throw new AppError("RENTAL_NOT_FOUND", "Rental not found");
+    }
+
+    if (rental.status !== "active") {
+      throw new AppError(
+        "RENTAL_NOT_ACTIVE",
+        `Only active rentals can be completed (current status: ${rental.status})`
+      );
+    }
+
+    await tx.$queryRaw`
+      SELECT car_id FROM car WHERE car_id = ${rental.carId} FOR UPDATE
+    `;
+
+    await tx.rental.update({
+      where: { id: rentalId },
+      data: { status: "completed" },
+    });
+
+    await tx.car.update({
+      where: { id: rental.carId },
+      data: {
+        status: "available",
+        branchId: rental.returnBranchId,
+      },
+    });
+
+    await tx.payment.updateMany({
+      where: {
+        rentalId,
+        status: "pending_confirmation",
+      },
+      data: { status: "paid" },
+    });
+
+    return tx.rental.findUniqueOrThrow({
+      where: { id: rentalId },
+      include: {
+        car: true,
+        returnBranch: true,
+        payments: true,
+      },
+    });
+  });
+}
