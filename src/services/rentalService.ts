@@ -35,9 +35,8 @@ export async function createRental(input: CreateRentalInput) {
       throw new AppError("CAR_NOT_FOUND", "Car not found");
     }
 
-    if (car.status !== "available") {
-      throw new AppError("CAR_NOT_AVAILABLE", `Car is not available (status: ${car.status})`
-        );
+    if (car.status === "maintenance" || car.status === "unavailable") {
+      throw new AppError("CAR_NOT_AVAILABLE", `Car is not available (status: ${car.status})`);
     }
 
 
