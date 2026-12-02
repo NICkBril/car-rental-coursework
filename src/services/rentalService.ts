@@ -14,6 +14,12 @@ export interface CreateRentalInput {
 export async function createRental(input: CreateRentalInput) {
   const { customerId, carId, returnBranchId, startDate, endDate } = input;
 
+  if (!(startDate instanceof Date) || !(endDate instanceof Date) ||
+    Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())
+  ) {
+    throw new AppError("INVALID_DATE_FORMAT", "Start date and end date must be valid dates");
+  }
+
   if (!(endDate > startDate)) {
     throw new AppError("INVALID_DATES", "The end date must be later than the start date");
   }

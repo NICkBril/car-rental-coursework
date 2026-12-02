@@ -65,6 +65,41 @@ async function main() {
     }
   }
 
+
+  console.log("\n--- Error: invalid date ---");
+  try {
+    await createRental({
+      customerId: customer.id,
+      carId: car.id,
+      returnBranchId: car.branchId,
+      startDate: new Date("not-a-date"),
+      endDate: new Date("2027-02-12T10:00:00"),
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      console.log(`Expected error [${error.code}]: ${error.message}`);
+    } else {
+      throw error;
+    }
+  }
+
+  console.log("\n--- Error: end date before start date ---");
+  try {
+    await createRental({
+      customerId: customer.id,
+      carId: car.id,
+      returnBranchId: car.branchId,
+      startDate: new Date("2027-02-12T10:00:00"),
+      endDate: new Date("2027-02-10T10:00:00"),
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      console.log(`Expected error [${error.code}]: ${error.message}`);
+    } else {
+      throw error;
+    }
+  }
+
   const rentalsAfter = await prisma.rental.count();
   const paymentsAfter = await prisma.payment.count();
   console.log(`\nRentals created: ${rentalsAfter - rentalsBefore}`);
