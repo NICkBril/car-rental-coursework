@@ -205,3 +205,89 @@ export async function unarchiveRental(rentalId: number) {
     });
   });
 }
+
+
+// UPDATE-сценарій: початок оренди (planned -> active)
+export async function startRental(rentalId: number) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT rental_id FROM rental WHERE rental_id = ${rentalId} FOR UPDATE`;
+
+    const rental = await tx.rental.findUnique({ where: { id: rentalId } });
+    if (!rental) {
+      throw new AppError("RENTAL_NOT_FOUND", "Rental not found");
+    }
+    if (rental.status !== "planned") {
+      throw new AppError(
+        "RENTAL_NOT_PLANNED",
+        `Only planned rentals can be started (current status: ${rental.status})`
+      );
+    }
+    if (new Date() < rental.startDate) {
+      throw new AppError("RENTAL_TOO_EARLY", "The rental start date has not come yet");
+    }
+
+
+    await tx.$queryRaw`SELECT car_id FROM car WHERE car_id = ${rental.carId} FOR UPDATE`;
+
+    const car = await tx.car.findUniqueOrThrow({ where: { id: rental.carId } });
+    if (car.status !== "available") {
+      throw new AppError("CAR_NOT_AVAILABLE", `Car is not available (status: ${car.status})`);
+    }
+    if (car.branchId !== rental.pickupBranchId) {
+      throw new AppError(
+        "CAR_WRONG_BRANCH",
+        "Car is not at the pickup branch"
+      );
+    }
+
+    await tx.rental.update({
+      where: { id: rentalId },
+      data: { status: "active" },
+    });
+
+    await tx.car.update({
+      where: { id: rental.carId },
+      data: { status: "rented" },
+    });
+
+    return tx.rental.findUniqueOrThrow({
+      where: { id: rentalId },
+      include: { car: true, customer: true, payments: true },
+    });
+  });
+}
+
+
+// UPDATE-сценарій: скасування запланованої оренди (planned -> cancelled)
+export async function cancelRental(rentalId: number) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT rental_id FROM rental WHERE rental_id = ${rentalId} FOR UPDATE`;
+
+    const rental = await tx.rental.findUnique({ where: { id: rentalId } });
+    if (!rental) {
+      throw new AppError("RENTAL_NOT_FOUND", "Rental not found");
+    }
+    if (rental.status !== "planned") {
+      throw new AppError(
+        "RENTAL_NOT_PLANNED",
+        `Only planned rentals can be cancelled (current status: ${rental.status})`
+      );
+    }
+
+    await tx.rental.update({
+      where: { id: rentalId },
+      data: { status: "cancelled" },
+    });
+
+    // скасування неоплачених 
+    await tx.payment.updateMany({
+      where: { rentalId, status: "pending_confirmation" },
+      data: { status: "cancelled" },
+    });
+
+    return tx.rental.findUniqueOrThrow({
+      where: { id: rentalId },
+      include: { payments: true },
+    });
+  });
+}
