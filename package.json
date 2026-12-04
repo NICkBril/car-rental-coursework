@@ -13,7 +13,8 @@
     "demo:archive-rental": "tsx src/demo/archiveRentalDemo.ts",
     "demo:rollback": "tsx src/demo/rollbackDemo.ts",
     "demo:lifecycle": "tsx src/demo/lifecycleDemo.ts",
-    "demo:review": "tsx src/demo/createReviewDemo.ts"
+    "demo:review": "tsx src/demo/createReviewDemo.ts",
+    "demo:analytics": "tsx src/demo/analyticsDemo.ts"
   },
   "repository": {
     "type": "git",
