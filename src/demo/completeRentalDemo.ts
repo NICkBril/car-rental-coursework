@@ -2,22 +2,7 @@ import "dotenv/config";
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../lib/errors.js";
 import { completeRental } from "../services/rentalService.js";
-
-
-// Очікуємо помилку
-async function expectError(label: string, action: () => Promise<unknown>) {
-  console.log(`\n--- ${label} ---`);
-  try {
-    await action();
-    console.log("Unexpected success: no error was thrown");
-  } catch (error) {
-    if (error instanceof AppError) {
-      console.log(`Expected error [${error.code}]: ${error.message}`);
-    } else {
-      throw error;
-    }
-  }
-}
+import { expectError } from "./helpers.js";
 
 async function main() {
   const activeRentals = await prisma.rental.findMany({
@@ -50,8 +35,8 @@ async function main() {
     payments: result.payments.map((p) => p.status),
   });
 
-  await expectError("Error: The rental has already ended", () => completeRental(rental.id));
-  await expectError("Error: The rental does not exist", () => completeRental(999999));
+  await expectError("Error: The rental has already ended", "RENTAL_NOT_ACTIVE", () => completeRental(rental.id));
+  await expectError("Error: The rental does not exist", "RENTAL_NOT_FOUND", () =>completeRental(999999));
 
   // Обробка race conditions
   console.log("\n--- Two attempts to complete the same rental at the same time ---");
