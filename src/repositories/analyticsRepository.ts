@@ -8,7 +8,7 @@ export async function getMonthlyRevenueByCategory(minRevenue = 0) {
     SELECT
       cm.category,
       DATE_TRUNC('month', r.start_date) AS month,
-      COUNT(r.rental_id)::int AS rental_count,
+      COUNT(DISTINCT r.rental_id)::int AS rental_count,
       SUM(p.amount)::text AS total_revenue
     FROM rental r
     JOIN payment p ON p.rental_id = r.rental_id
@@ -18,7 +18,7 @@ export async function getMonthlyRevenueByCategory(minRevenue = 0) {
       AND p.status = 'paid'
     GROUP BY cm.category, DATE_TRUNC('month', r.start_date)
     HAVING SUM(p.amount) > ${minRevenue}
-    ORDER BY month DESC
+    ORDER BY month DESC, cm.category ASC
   `;
   
   return rows;
