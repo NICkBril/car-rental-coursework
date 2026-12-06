@@ -134,6 +134,71 @@ ORDER BY branch_name, revenue_rank, brand, model;
 ```
 
 
-**Додатково до 1-го та 2-го запиту:**
+## Запит 3: Рівні клієнтів за кількістю завершених оренд і витратами
+
+**Бізнес-питання:** які клієнти замовляють найчастіше й витрачають найбільше? до якого рівня вони належать?
+
+**Файл:** `src/repositories/analyticsRepository.ts`, функція `getCustomerTiers`
+
+**SQL:**
+```sql
+WITH customer_stats AS (
+  SELECT
+    c.customer_id,
+    c.first_name || ' ' || c.last_name AS customer,
+    COUNT(r.rental_id)::int AS rental_count,
+    SUM(r.price) AS total_spent,
+    AVG(r.price) AS avg_rental_price,
+    MIN(r.start_date) AS first_rental,
+    MAX(r.start_date) AS last_rental
+  FROM customer c
+  JOIN rental r ON r.customer_id = c.customer_id
+  WHERE r.status = 'completed'
+  GROUP BY c.customer_id, c.first_name, c.last_name
+)
+SELECT
+  customer,
+  rental_count,
+  total_spent::text AS total_spent,
+  ROUND(avg_rental_price, 2)::text AS avg_rental_price,
+  first_rental,
+  last_rental,
+  CASE
+    WHEN rental_count >= 4 THEN 'VIP'
+    WHEN rental_count >= 2 THEN 'Regular'
+    ELSE 'New'
+  END AS tier
+FROM customer_stats
+ORDER BY customer_stats.total_spent DESC
+```
+
+**Пояснення:**
+- CTE customer_stats збирає статистику по кожному клієнту: кількість оренд (COUNT), загальну суму (SUM), середню вартість (AVG), першу й останню оренду (MIN, MAX)
+- Враховуються лише завершені оренди
+- CASE визначає рівень клієнта за кількістю завершених оренд: VIP — від 4, Regular — від 2 до 3, New — менше 2.
+- ROUND округлює середню вартість до двох знаків після коми
+- Сума береться з rental.price (вартість оренд), на відміну від запиту 1, де рахується фактично оплачений дохід із платежів
+- Архівні оренди враховуються, бо фільтра archived_at немає
+
+**Приклад виводу:**
+```text
+3. Customer tiers (completed rentals):
+┌─────────┬─────────────────────┬─────────┬───────────┬──────────┬───────────┐
+│ (index) │ customer            │ rentals │ spent     │ avg      │ tier      │
+├─────────┼─────────────────────┼─────────┼───────────┼──────────┼───────────┤
+│ 0       │ 'Olena Kovalenko'   │ 3       │ '1040.00' │ '346.67' │ 'Regular' │
+│ 1       │ 'Lionel Messi'      │ 3       │ '985.00'  │ '328.33' │ 'Regular' │
+│ 2       │ 'Alena Lisova'      │ 3       │ '925.00'  │ '308.33' │ 'Regular' │
+│ 3       │ 'Alex Patriot'      │ 3       │ '740.00'  │ '246.67' │ 'Regular' │
+│ 4       │ 'Ivan Petrenko'     │ 3       │ '730.00'  │ '243.33' │ 'Regular' │
+│ 5       │ 'July Aver'         │ 3       │ '705.00'  │ '235.00' │ 'Regular' │
+│ 6       │ 'Andrii Shevchenko' │ 3       │ '675.00'  │ '225.00' │ 'Regular' │
+│ 7       │ 'Oleg Ravich'       │ 3       │ '660.00'  │ '220.00' │ 'Regular' │
+└─────────┴─────────────────────┴─────────┴───────────┴──────────┴───────────┘
+```
+
+
+
+**Загальні примітки до запитів:**
 - Параметри запитів передаються з TypeScript-функцій та використовуються в параметризованих SQL-запитах за допомогою Prisma $queryRaw
 - У демонстраційному виводі назви деяких колонок скорочено для зручності читання. У другому запиті також поля brand та model об'єднано в одну колонку car
