@@ -3,7 +3,12 @@ import { prisma } from "../lib/prisma.js";
 // Аналітичний запит 1: щомісячний дохід за категоріями моделей
 export async function getMonthlyRevenueByCategory(minRevenue = 0) {
   const rows = await prisma.$queryRaw<
-    { category: string; month: Date; rental_count: number; total_revenue: string }[]
+    {
+      category: string; 
+      month: Date;
+      rental_count: number;
+      total_revenue: string;
+    }[]
   >`
     SELECT
       cm.category,
@@ -26,14 +31,21 @@ export async function getMonthlyRevenueByCategory(minRevenue = 0) {
 
 
 
-// Аналітичний запит 2: топ-3 моделі за доходом у кожній філії видачі.
+// Аналітичний запит 2: топ-3 моделі за доходом у кожній філії видачі
 export async function getTopModelsByBranch(topN = 3) {
   if (!Number.isInteger(topN) || topN < 1) {
     throw new Error("topN must be a positive integer");
   }
 
   const rows = await prisma.$queryRaw<
-    {branch_name: string; brand: string; model: string; rental_count: number; total_revenue: string; revenue_rank: number }[]
+    { 
+      branch_name: string;
+      brand: string;
+      model: string;
+      rental_count: number;
+      total_revenue: string;
+      revenue_rank: number;
+    }[]
   >`
     WITH model_revenue AS (
       SELECT
@@ -83,6 +95,54 @@ export async function getTopModelsByBranch(topN = 3) {
     FROM ranked_models
     WHERE revenue_rank <= ${topN}
     ORDER BY branch_name, revenue_rank, brand, model;
+  `;
+
+  return rows;
+}
+
+
+
+// Аналітичний запит 3: рівні клієнтів за кількістю завершених оренд і витратами
+export async function getCustomerTiers() {
+  const rows = await prisma.$queryRaw<
+    {
+      customer: string;
+      rental_count: number;
+      total_spent: string;
+      avg_rental_price: string;
+      first_rental: Date;
+      last_rental: Date;
+      tier: string;
+    }[]
+  >`
+    WITH customer_stats AS (
+      SELECT
+        c.customer_id,
+        c.first_name || ' ' || c.last_name AS customer,
+        COUNT(r.rental_id)::int AS rental_count,
+        SUM(r.price) AS total_spent,
+        AVG(r.price) AS avg_rental_price,
+        MIN(r.start_date) AS first_rental,
+        MAX(r.start_date) AS last_rental
+      FROM customer c
+      JOIN rental r ON r.customer_id = c.customer_id
+      WHERE r.status = 'completed'
+      GROUP BY c.customer_id, c.first_name, c.last_name
+    )
+    SELECT
+      customer,
+      rental_count,
+      total_spent::text AS total_spent,
+      ROUND(avg_rental_price, 2)::text AS avg_rental_price,
+      first_rental,
+      last_rental,
+      CASE
+        WHEN rental_count >= 4 THEN 'VIP'
+        WHEN rental_count >= 2 THEN 'Regular'
+        ELSE 'New'
+      END AS tier
+    FROM customer_stats
+    ORDER BY total_spent DESC
   `;
 
   return rows;

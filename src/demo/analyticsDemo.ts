@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { prisma } from "../lib/prisma.js";
-import { getMonthlyRevenueByCategory, getTopModelsByBranch } from "../repositories/analyticsRepository.js";
+import { getMonthlyRevenueByCategory, getTopModelsByBranch, getCustomerTiers } from "../repositories/analyticsRepository.js";
 
 async function main() {
   console.log("\n1. Monthly revenue by category (revenue > 200):");
@@ -23,6 +23,18 @@ async function main() {
       rentals: r.rental_count,
       revenue: r.total_revenue,
       rank: r.revenue_rank,
+    }))
+  );
+
+  console.log("\n3. Customer tiers (completed rentals):");
+  const tiers = await getCustomerTiers();
+  console.table(
+    tiers.map((t) => ({
+      customer: t.customer,
+      rentals: t.rental_count,
+      spent: t.total_spent,
+      avg: t.avg_rental_price,
+      tier: t.tier,
     }))
   );
 }
