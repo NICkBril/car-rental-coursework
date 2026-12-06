@@ -142,7 +142,7 @@ export async function getCustomerTiers() {
         ELSE 'New'
       END AS tier
     FROM customer_stats
-    ORDER BY total_spent DESC
+    ORDER BY customer_stats.total_spent DESC
   `;
 
   return rows;
