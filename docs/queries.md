@@ -164,8 +164,8 @@ SELECT
   first_rental,
   last_rental,
   CASE
-    WHEN rental_count >= 4 THEN 'VIP'
-    WHEN rental_count >= 2 THEN 'Regular'
+    WHEN total_spent >= 900 THEN 'VIP'
+    WHEN total_spent >= 700 THEN 'Regular'
     ELSE 'New'
   END AS tier
 FROM customer_stats
@@ -175,7 +175,7 @@ ORDER BY customer_stats.total_spent DESC
 **Пояснення:**
 - CTE customer_stats збирає статистику по кожному клієнту: кількість оренд (COUNT), загальну суму (SUM), середню вартість (AVG), першу й останню оренду (MIN, MAX)
 - Враховуються лише завершені оренди
-- CASE визначає рівень клієнта за кількістю завершених оренд: VIP — від 4, Regular — від 2 до 3, New — менше 2.
+- CASE визначає рівень клієнта за витратами: VIP — витрати від 900, Regular — витрати від 700 до 899, New — витрати менше 700.
 - ROUND округлює середню вартість до двох знаків після коми
 - Сума береться з rental.price (вартість оренд), на відміну від запиту 1, де рахується фактично оплачений дохід із платежів
 - Архівні оренди враховуються, бо фільтра archived_at немає
@@ -186,14 +186,14 @@ ORDER BY customer_stats.total_spent DESC
 ┌─────────┬─────────────────────┬─────────┬───────────┬──────────┬───────────┐
 │ (index) │ customer            │ rentals │ spent     │ avg      │ tier      │
 ├─────────┼─────────────────────┼─────────┼───────────┼──────────┼───────────┤
-│ 0       │ 'Olena Kovalenko'   │ 3       │ '1040.00' │ '346.67' │ 'Regular' │
-│ 1       │ 'Lionel Messi'      │ 3       │ '985.00'  │ '328.33' │ 'Regular' │
-│ 2       │ 'Alena Lisova'      │ 3       │ '925.00'  │ '308.33' │ 'Regular' │
+│ 0       │ 'Olena Kovalenko'   │ 3       │ '1040.00' │ '346.67' │ 'VIP'     │
+│ 1       │ 'Lionel Messi'      │ 3       │ '985.00'  │ '328.33' │ 'VIP'     │
+│ 2       │ 'Alena Lisova'      │ 3       │ '925.00'  │ '308.33' │ 'VIP'     │
 │ 3       │ 'Alex Patriot'      │ 3       │ '740.00'  │ '246.67' │ 'Regular' │
 │ 4       │ 'Ivan Petrenko'     │ 3       │ '730.00'  │ '243.33' │ 'Regular' │
 │ 5       │ 'July Aver'         │ 3       │ '705.00'  │ '235.00' │ 'Regular' │
-│ 6       │ 'Andrii Shevchenko' │ 3       │ '675.00'  │ '225.00' │ 'Regular' │
-│ 7       │ 'Oleg Ravich'       │ 3       │ '660.00'  │ '220.00' │ 'Regular' │
+│ 6       │ 'Andrii Shevchenko' │ 3       │ '675.00'  │ '225.00' │ 'New'     │
+│ 7       │ 'Oleg Ravich'       │ 3       │ '660.00'  │ '220.00' │ 'New'     │
 └─────────┴─────────────────────┴─────────┴───────────┴──────────┴───────────┘
 ```
 

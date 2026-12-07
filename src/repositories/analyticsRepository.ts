@@ -137,8 +137,8 @@ export async function getCustomerTiers() {
       first_rental,
       last_rental,
       CASE
-        WHEN rental_count >= 4 THEN 'VIP'
-        WHEN rental_count >= 2 THEN 'Regular'
+        WHEN total_spent >= 900 THEN 'VIP'
+        WHEN total_spent >= 700 THEN 'Regular'
         ELSE 'New'
       END AS tier
     FROM customer_stats
