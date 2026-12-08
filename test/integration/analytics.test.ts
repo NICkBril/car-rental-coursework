@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { testPrisma } from "../prisma.js";
-import { getMonthlyRevenueByCategory, getTopModelsByBranch } from "../../src/repositories/analyticsRepository.js";
+import { getMonthlyRevenueByCategory, getTopModelsByBranch, getCustomerTiers } from "../../src/repositories/analyticsRepository.js";
 import { resetDatabase, createTestBranch } from "../helpers.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -187,5 +187,45 @@ describe("getTopModelsByBranch", () => {
   it("rejects an invalid topN", async () => {
     await expect(getTopModelsByBranch(0)).rejects.toThrow();
     await expect(getTopModelsByBranch(1.5)).rejects.toThrow();
+  });
+});
+
+describe("getCustomerTiers", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it("assigns tiers by total spending of completed rentals", async () => {
+    const branch = await createTestBranch();
+    const { car } = await createModelWithCar("M1", "economy", branch.id);
+
+    const vip = await createCustomer("Vip", "vip@example.com");
+    const regular = await createCustomer("Regular", "regular@example.com");
+    const newbie = await createCustomer("New", "new@example.com");
+    const ghost = await createCustomer("Ghost", "ghost@example.com");
+
+    const base = { carId: car.id, branchId: branch.id, paymentStatus: "paid" as const };
+
+    await addRental({ ...base, customerId: vip.id, status: "completed", start: "2026-09-01T10:00:00Z", amount: 500 });
+    await addRental({ ...base, customerId: vip.id, status: "completed", start: "2026-09-10T10:00:00Z", amount: 400 });
+    
+    await addRental({ ...base, customerId: regular.id, status: "completed", start: "2026-09-01T10:00:00Z", amount: 400 });
+    await addRental({ ...base, customerId: regular.id, status: "completed", start: "2026-09-10T10:00:00Z", amount: 300, archived: true });
+
+    await addRental({ ...base, customerId: newbie.id, status: "completed", start: "2026-09-01T10:00:00Z", amount: 699 });
+    await addRental({ ...base, customerId: newbie.id, status: "cancelled", start: "2026-09-20T10:00:00Z", amount: 5000 });
+
+    await addRental({ ...base, customerId: ghost.id, status: "cancelled", start: "2026-09-01T10:00:00Z", amount: 100 });
+
+    const rows = await getCustomerTiers();
+
+    expect(rows.map((r) => `${r.customer}:${r.tier}`)).toEqual([
+      "Vip Client:VIP",
+      "Regular Client:Regular",
+      "New Client:New",
+    ]);
+    expect(rows[0]!.rental_count).toBe(2);
+    expect(rows[0]!.total_spent).toBe("900.00");
+    expect(rows[0]!.avg_rental_price).toBe("450.00");
   });
 });
