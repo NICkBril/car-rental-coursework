@@ -1,7 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../lib/errors.js";
-
-const DAY = 24 * 60 * 60 * 1000;
+import { validateRentalDates, calculateRentalDays } from "../lib/rentalRules.js";
 
 export interface CreateRentalInput {
   customerId: number;
@@ -14,15 +13,7 @@ export interface CreateRentalInput {
 export async function createRental(input: CreateRentalInput) {
   const { customerId, carId, returnBranchId, startDate, endDate } = input;
 
-  if (!(startDate instanceof Date) || !(endDate instanceof Date) ||
-    Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())
-  ) {
-    throw new AppError("INVALID_DATE_FORMAT", "Start date and end date must be valid dates");
-  }
-
-  if (!(endDate > startDate)) {
-    throw new AppError("INVALID_DATES", "The end date must be later than the start date");
-  }
+  validateRentalDates(startDate, endDate);
 
   return prisma.$transaction(async (tx) => {
     const customer = await tx.customer.findUnique({ where: { id: customerId } });
@@ -65,7 +56,7 @@ export async function createRental(input: CreateRentalInput) {
     }
 
 
-    const days = Math.ceil((endDate.getTime() - startDate.getTime()) / DAY);
+    const days = calculateRentalDays(startDate, endDate);
     const price = car.carModel.dailyRate.mul(days);
 
     return tx.rental.create({

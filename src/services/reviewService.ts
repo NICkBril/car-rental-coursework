@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../lib/errors.js";
+import { validateRating } from "../lib/rentalRules.js";
 
 export interface CreateReviewInput {
   rentalId: number;
@@ -10,9 +11,7 @@ export interface CreateReviewInput {
 export async function createReview(input: CreateReviewInput) {
   const { rentalId, rating, comment } = input;
 
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    throw new AppError("INVALID_RATING", "Rating must be from 1 to 5");
-  }
+  validateRating(rating);
 
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT rental_id FROM rental WHERE rental_id = ${rentalId} FOR UPDATE`;
