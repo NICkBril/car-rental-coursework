@@ -3,6 +3,8 @@ import { testPrisma } from "../prisma.js";
 import { startRental, cancelRental, completeRental } from "../../src/services/rentalService.js";
 import { resetDatabase, createTestBranch, createTestCustomer, createTestCar } from "../helpers.js";
 
+const DAY = 24 * 60 * 60 * 1000;
+
 async function expectAppError(action: () => Promise<unknown>, code: string) {
   await expect(action()).rejects.toMatchObject({ name: "AppError", code });
 }
@@ -13,7 +15,7 @@ type RentalStatus = "planned" | "active" | "completed" | "cancelled";
 async function prepare(
   carStatus: CarStatus,
   rentalStatus: RentalStatus,
-  startDate: Date = new Date("2025-05-10T10:00:00Z")
+  startDate: Date = new Date(Date.now() - 30 * DAY)
 ) {
   const branchA = await createTestBranch("Branch A");
   const branchB = await createTestBranch("Branch B");
@@ -27,13 +29,13 @@ async function prepare(
       pickupBranchId: branchA.id,
       returnBranchId: branchB.id,
       startDate,
-      endDate: new Date("2027-06-15T10:00:00Z"),
+      endDate: new Date(Date.now() + 60 * DAY),
       price: 100,
       status: rentalStatus,
       payments: {
         create: {
           amount: 100,
-          paymentDate: new Date("2025-05-10T10:00:00Z"),
+          paymentDate: new Date(),
           status: "pending_confirmation",
         },
       },
@@ -64,7 +66,7 @@ describe("startRental", () => {
     const { car, rental } = await prepare(
       "available",
       "planned",
-      new Date("2027-06-01T10:00:00Z")
+      new Date(Date.now() + 30 * DAY)
     );
 
     await expectAppError(() => startRental(rental.id), "RENTAL_TOO_EARLY");
@@ -158,7 +160,7 @@ describe("completeRental", () => {
   });
 
   it("completes the rental only once when called twice at the same time", async () => {
-    const { rental } = await prepare("rented", "active");
+    const { car, rental } = await prepare("rented", "active");
 
     const results = await Promise.allSettled([
       completeRental(rental.id),
@@ -167,5 +169,16 @@ describe("completeRental", () => {
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+
+    const rentalAfter = await testPrisma.rental.findUniqueOrThrow({ where: { id: rental.id } });
+    expect(rentalAfter.status).toBe("completed");
+
+    const paidCount = await testPrisma.payment.count({
+      where: { rentalId: rental.id, status: "paid" },
+    });
+    expect(paidCount).toBe(1);
+
+    const carAfter = await testPrisma.car.findUniqueOrThrow({ where: { id: car.id } });
+    expect(carAfter.status).toBe("available");
   });
 });
