@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { testPrisma } from "../prisma.js";
-import { getMonthlyRevenueByCategory } from "../../src/repositories/analyticsRepository.js";
+import { getMonthlyRevenueByCategory, getTopModelsByBranch } from "../../src/repositories/analyticsRepository.js";
 import { resetDatabase, createTestBranch } from "../helpers.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -122,5 +122,70 @@ describe("getMonthlyRevenueByCategory", () => {
 
   it("returns nothing when there are no completed rentals", async () => {
     expect(await getMonthlyRevenueByCategory(0)).toHaveLength(0);
+  });
+});
+
+describe("getTopModelsByBranch", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it("returns the top models separately for each branch", async () => {
+    const branchA = await createTestBranch("Branch A");
+    const branchB = await createTestBranch("Branch B");
+    const customer = await createCustomer("Test", "test@example.com");
+
+    const m1 = await createModelWithCar("M1", "economy", branchA.id);
+    const m2 = await createModelWithCar("M2", "economy", branchA.id);
+    const m3 = await createModelWithCar("M3", "economy", branchA.id);
+    const m4 = await createModelWithCar("M4", "economy", branchA.id);
+    const m5 = await createModelWithCar("M5", "economy", branchB.id);
+
+    const a = { customerId: customer.id, branchId: branchA.id, status: "completed" as const, paymentStatus: "paid" as const };
+    const b = { customerId: customer.id, branchId: branchB.id, status: "completed" as const, paymentStatus: "paid" as const };
+
+    await addRental({ ...a, carId: m1.car.id, start: "2026-09-01T10:00:00Z", amount: 300 });
+    await addRental({ ...a, carId: m1.car.id, start: "2026-09-10T10:00:00Z", amount: 200 });
+    await addRental({ ...a, carId: m2.car.id, start: "2026-09-01T10:00:00Z", amount: 300 });
+    await addRental({ ...a, carId: m3.car.id, start: "2026-09-01T10:00:00Z", amount: 200 });
+    await addRental({ ...a, carId: m4.car.id, start: "2026-09-01T10:00:00Z", amount: 100 });
+
+    await addRental({ ...b, carId: m5.car.id, start: "2026-09-01T10:00:00Z", amount: 50 });
+
+    const rows = await getTopModelsByBranch(3);
+
+    expect(rows.map((r) => `${r.branch_name}:${r.brand}:${r.revenue_rank}`)).toEqual([
+      "Branch A:M1:1",
+      "Branch A:M2:2",
+      "Branch A:M3:3",
+      "Branch B:M5:1",
+    ]);
+    expect(rows[0]!.rental_count).toBe(2);
+    expect(rows[0]!.total_revenue).toBe("500.00");
+  });
+
+  it("gives the same rank to models with equal revenue (DENSE_RANK)", async () => {
+    const branch = await createTestBranch("Branch A");
+    const customer = await createCustomer("Test", "test@example.com");
+
+    const m1 = await createModelWithCar("M1", "economy", branch.id);
+    const m2 = await createModelWithCar("M2", "economy", branch.id);
+    const m3 = await createModelWithCar("M3", "economy", branch.id);
+
+    const base = { customerId: customer.id, branchId: branch.id, status: "completed" as const, paymentStatus: "paid" as const };
+
+    await addRental({ ...base, carId: m1.car.id, start: "2026-09-01T10:00:00Z", amount: 300 });
+    await addRental({ ...base, carId: m2.car.id, start: "2026-09-01T10:00:00Z", amount: 300 });
+    await addRental({ ...base, carId: m3.car.id, start: "2026-09-01T10:00:00Z", amount: 100 });
+
+    const rows = await getTopModelsByBranch(1);
+
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.revenue_rank === 1)).toBe(true);
+  });
+
+  it("rejects an invalid topN", async () => {
+    await expect(getTopModelsByBranch(0)).rejects.toThrow();
+    await expect(getTopModelsByBranch(1.5)).rejects.toThrow();
   });
 });
