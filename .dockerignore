@@ -1,0 +1,11 @@
+node_modules
+generated
+.git
+.env
+.env.*
+!.env.example
+.agents
+.claude
+.windsurf
+coverage
+npm-debug.log

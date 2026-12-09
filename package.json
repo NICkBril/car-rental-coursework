@@ -14,7 +14,9 @@
     "demo:rollback": "tsx src/demo/rollbackDemo.ts",
     "demo:lifecycle": "tsx src/demo/lifecycleDemo.ts",
     "demo:review": "tsx src/demo/createReviewDemo.ts",
-    "demo:analytics": "tsx src/demo/analyticsDemo.ts"
+    "demo:analytics": "tsx src/demo/analyticsDemo.ts",
+    "migrate:deploy": "prisma migrate deploy --config prisma7.config.ts",
+    "migrate:test": "prisma migrate deploy --config prisma.test.config.ts"
   },
   "repository": {
     "type": "git",
