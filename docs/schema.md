@@ -8,89 +8,109 @@
 Вихідний код діаграми: [`diagrams/ERmodel.mmd`](../diagrams/ERmodel.mmd).
 
 
-## 2. Сутності та атрибути
+## 2. Опис таблиць
 
-База даних проєкту складається із семи основних сутностей: `Customer`, `Rental`, `Car`, `CarModel`, `Payment`, `Review` та `Branch`.
+База даних складається із семи таблиць: `customer`, `rental`, `car`, `car_model`, `payment`, `review` та `branch`
 
-### 2.1. Customer (Клієнт)
+### 2.1. Таблиця `customer`
 
-| Атрибут | Тип | Опис |
-|---|---|---|
-| `id` | `Int` (PK) | Ідентифікатор клієнта |
-| `firstName` | `String` | Ім'я |
-| `lastName` | `String` | Прізвище |
-| `email` | `String` `UNIQUE` | Електронна пошта |
-| `phone` | `String` | Номер телефону |
-| `city` | `String` | Місто проживання |
-| `street` | `String` | Вулиця |
-| `houseNumber` | `String` | Номер будинку |
+**Призначення:** клієнти прокату
 
-### 2.2. Rental (Оренда)
+| Стовпець | Тип | Обмеження | Опис |
+|---|---|---|---|
+| customer_id | SERIAL | PRIMARY KEY | Ідентифікатор клієнта |
+| first_name | VARCHAR(100) | NOT NULL | Ім'я |
+| last_name | VARCHAR(100) | NOT NULL | Прізвище |
+| email | VARCHAR(100) | UNIQUE, NOT NULL | Електронна пошта |
+| phone | VARCHAR(20) | NOT NULL | Номер телефону |
+| city | VARCHAR(100) | NOT NULL | Місто проживання |
+| street | VARCHAR(100) | NOT NULL | Вулиця |
+| house_number | VARCHAR(20) | NOT NULL | Номер будинку |
 
-| Атрибут | Тип | Опис |
-|---|---|---|
-| `id` | `Int` (PK) | Ідентифікатор оренди авто |
-| `customerId` | `Int` (FK) | Ідентифікатор клієнта |
-| `carId` | `Int` (FK) | Ідентифікатор машини |
-| `pickupBranchId` | `Int` (FK) | Ідентифікатор філії, з якої видається автомобіль |
-| `returnBranchId` | `Int` (FK) | Ідентифікатор філії, до якої має бути повернений автомобіль |
-| `startDate` | `DateTime` | Дата й час початку оренди |
-| `endDate` | `DateTime` | Дата й час закінчення оренди |
-| `price` | `Decimal` | Загальна ціна оренди |
-| `status` | `RentalStatus` (Enum) | Стан оренди |
-| `archivedAt` | `DateTime?` | Дата й час архівування оренди |
 
-### 2.3. Car (Машина)
+### 2.2. Таблиця `rental`
 
-| Атрибут | Тип | Опис |
-|---|---|---|
-| `id` | `Int` (PK) | Ідентифікатор машини |
-| `modelId` | `Int` (FK) | Ідентифікатор моделі авто |
-| `branchId` | `Int` (FK) | Ідентифікатор філії, де зараз знаходиться автомобіль |
-| `color` | `String` | Колір автомобіля |
-| `status` | `CarStatus` (Enum) | Стан доступності авто |
+**Призначення:** оренди автомобілів
 
-### 2.4. CarModel (Модель машини)
+| Стовпець | Тип | Обмеження | Опис |
+|---|---|---|---|
+| rental_id | SERIAL | PRIMARY KEY | Ідентифікатор оренди авто |
+| customer_id | INTEGER | NOT NULL, FK -> customer | Ідентифікатор клієнта |
+| car_id | INTEGER | NOT NULL, FK -> car | Ідентифікатор машини |
+| pickup_branch_id | INTEGER | NOT NULL, FK -> branch | Ідентифікатор філії видачі |
+| return_branch_id | INTEGER | NOT NULL, FK -> branch | Ідентифікатор філії повернення |
+| start_date | TIMESTAMP(6) | NOT NULL | Дата й час початку оренди |
+| end_date | TIMESTAMP(6) | NOT NULL, CHECK (end_date > start_date) | Дата й час закінчення оренди |
+| price | DECIMAL(10,2) | NOT NULL, CHECK (price >= 0) | Загальна ціна оренди |
+| status | rental_status | NOT NULL, DEFAULT 'planned' | Стан оренди |
+| archived_at | TIMESTAMP(6) | NULL | Дата й час архівування (NULL = не архівна) |
 
-| Атрибут | Тип | Опис |
-|---|---|---|
-| `id` | `Int` (PK) | Ідентифікатор моделі авто |
-| `brand` | `String` | Марка машини |
-| `model` | `String` | Модель авто |
-| `category` | `String` | Категорія |
-| `description` | `String?` | Опис авто |
-| `dailyRate` | `Decimal` | Фіксована стандартна ціна оренди за один день |
 
-### 2.5. Payment (Оплата)
+### 2.3. Таблиця `car`
 
-| Атрибут | Тип | Опис |
-|---|---|---|
-| `id` | `Int` (PK) | Ідентифікатор платежу |
-| `rentalId` | `Int` (FK) | Ідентифікатор оренди авто |
-| `amount` | `Decimal` | Сума конкретного платежу |
-| `paymentDate` | `DateTime` | Дата й час створення запису платежу |
-| `status` | `PaymentStatus` (Enum) | Стан платежу |
+**Призначення:** конкретні автомобілі
 
-### 2.6. Review (Відгук)
+| Стовпець | Тип | Обмеження | Опис |
+|---|---|---|---|
+| car_id | SERIAL | PRIMARY KEY | Ідентифікатор машини |
+| car_model_id | INTEGER | NOT NULL, FK -> car_model | Ідентифікатор моделі авто |
+| branch_id | INTEGER | NOT NULL, FK -> branch | Ідентифікатор філії, де зараз знаходиться автомобіль |
+| color | VARCHAR(50) | NOT NULL | Колір автомобіля |
+| status | car_status | NOT NULL, DEFAULT 'available' | Стан доступності авто |
 
-| Атрибут | Тип | Опис |
-|---|---|---|
-| `id` | `Int` (PK) | Ідентифікатор відгуку |
-| `rentalId` | `Int` `UNIQUE` (FK) | Ідентифікатор оренди авто |
-| `rating` | `Int` | Рейтинг оренди |
-| `comment` | `String?` | Коментар до відгуку |
-| `createdAt` | `DateTime` | Дата й час створення відгуку |
 
-### 2.7. Branch (Філія)
+### 2.4. Таблиця `car_model`
 
-| Атрибут | Тип | Опис |
-|---|---|---|
-| `id` | `Int` (PK) | Ідентифікатор філії |
-| `name` | `String` | Назва філії |
-| `phone` | `String` | Номер телефону |
-| `city` | `String` | Місто розташування |
-| `street` | `String` | Вулиця |
-| `houseNumber` | `String` | Номер будинку |
+**Призначення:** моделі автомобілів
+
+| Стовпець | Тип | Обмеження | Опис |
+|---|---|---|---|
+| car_model_id | SERIAL | PRIMARY KEY | Ідентифікатор моделі авто |
+| brand | VARCHAR(100) | NOT NULL | Марка машини |
+| model | VARCHAR(100) | NOT NULL | Модель авто |
+| category | VARCHAR(50) | NOT NULL | Категорія (economy, premium, suv) |
+| description | TEXT | NULL | Опис авто |
+| daily_rate | DECIMAL(10,2) | NOT NULL, CHECK (daily_rate >= 0) | Фіксована стандартна ціна оренди за один день |
+
+
+### 2.5. Таблиця `payment`
+
+**Призначення:** платежі за оренди
+
+| Стовпець | Тип | Обмеження | Опис |
+|---|---|---|---|
+| payment_id | SERIAL | PRIMARY KEY | Ідентифікатор платежу |
+| rental_id | INTEGER | NOT NULL, FK -> rental | Ідентифікатор оренди авто |
+| amount | DECIMAL(10,2) | NOT NULL, CHECK (amount > 0) | Сума конкретного платежу |
+| payment_date | TIMESTAMP(6) | NOT NULL | Дата й час створення запису платежу |
+| status | payment_status | NOT NULL, DEFAULT 'pending_confirmation' | Стан платежу |
+
+
+### 2.6. Таблиця `review`
+
+**Призначення:** відгуки про оренди
+
+| Стовпець | Тип | Обмеження | Опис |
+|---|---|---|---|
+| review_id | SERIAL | PRIMARY KEY | Ідентифікатор відгуку |
+| rental_id | INTEGER | NOT NULL, UNIQUE, FK -> rental | Ідентифікатор оренди авто |
+| rating | INTEGER | NOT NULL, CHECK (rating BETWEEN 1 AND 5) | Рейтинг оренди |
+| comment | TEXT | NULL | Коментар до відгуку |
+| created_at | TIMESTAMP(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Дата й час створення відгуку |
+
+
+### 2.7. Таблиця `branch`
+
+**Призначення:** філії прокату
+
+| Стовпець | Тип | Обмеження | Опис |
+|---|---|---|---|
+| branch_id | SERIAL | PRIMARY KEY | Ідентифікатор філії |
+| name | VARCHAR(100) | NOT NULL | Назва філії |
+| phone | VARCHAR(20) | NOT NULL | Номер телефону |
+| city | VARCHAR(100) | NOT NULL | Місто розташування |
+| street | VARCHAR(100) | NOT NULL | Вулиця |
+| house_number | VARCHAR(20) | NOT NULL | Номер будинку |
 
 
 ## 3. Зв'язки між сутностями
@@ -163,6 +183,7 @@
 - Загальна вартість оренди (`Rental.price`) не може бути від'ємною.
 - Стандартна денна вартість моделі автомобіля (`CarModel.dailyRate`) не може бути від'ємною.
 - Сума платежу (`Payment.amount`) повинна бути більшою за нуль.
+- Усі зовнішні ключі мають `ON DELETE RESTRICT` (не можна видалити запис, на який є посилання) і `ON UPDATE CASCADE`.
 
 
 ## 7. Бізнес-правила
@@ -174,6 +195,9 @@
 - Архівувати можна лише завершені оренди.
 - Для однієї оренди може існувати не більше одного відгуку.
 - Дати оренди мають бути коректними, а дата завершення має бути пізнішою за дату початку (перевіряється в застосунку та CHECK-обмеженням у БД).
+- Життєвий цикл оренди: `planned -> active` (початок, лише якщо настав час початку, авто `available` і стоїть у філії видачі), `active -> completed` (завершення: авто стає `available` і переїжджає у філію повернення, платежі стають `paid`), `planned -> cancelled` (скасування: неоплачені платежі стають `cancelled`).
+- Розархівувати можна лише архівну завершену оренду.
+- Відгук можна залишити лише на завершену оренду.
 
 
 ## 8. Припущення та особливості реалізації
@@ -185,3 +209,4 @@
 - Поле `Rental.price` зберігає зафіксовану загальну вартість конкретної оренди. Воно не змінюється автоматично при зміні стандартної денної вартості моделі автомобіля.
 - Поле `Rental.archivedAt` використовується для архівування завершених оренд. Значення `NULL` означає, що оренду ще не архівовано.
 - Архівування не видаляє запис оренди з бази даних, а лише позначає його як архівний.
+- Для видалення обрано soft delete (архівування) в таблиці `rental`, а не `deletedAt` у `customer`: завершені оренди не видаляються, щоб історія лишалась у фінансових звітах, але їх можна приховати зі звичайних запитів.
