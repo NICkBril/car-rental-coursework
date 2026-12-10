@@ -188,7 +188,8 @@ car-rental-coursework/
     │   ├── archiveRental.test.ts
     │   ├── createRental.test.ts
     │   ├── createReview.test.ts
-    │   └── rentalLifecycle.test.ts
+    │   ├── rentalLifecycle.test.ts
+    │   └── selectQueries.test.ts
     │
     ├── unit/                  # Модульні тести
     │   └── rentalRules.test.ts
